@@ -20,11 +20,14 @@
 # ScanCode.io is a free software code scanning tool from nexB Inc. and others.
 # Visit https://github.com/aboutcode-org/scancode.io for support and download.
 
-import sys
-import tempfile
-from pathlib import Path
+import sys  #it is built in python module provides info about python intrepretr and how the program was started
+import tempfile #helps to create temprorary files and directories
+#Later, we find:
+#tempfile.mkdtemp()
+#This creates a temporary directory for running tests.
 
-import environ
+from pathlib import Path  #pathlib is built in module and path is the class inside pathlib
+import environ#it helps to read congiguartion values from .env files 
 
 PROJECT_DIR = environ.Path(__file__) - 1
 ROOT_DIR = PROJECT_DIR - 1
