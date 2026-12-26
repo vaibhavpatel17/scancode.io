@@ -29,35 +29,64 @@ import tempfile #helps to create temprorary files and directories
 from pathlib import Path  #pathlib is built in module and path is the class inside pathlib
 import environ#it helps to read congiguartion values from .env files 
 
-PROJECT_DIR = environ.Path(__file__) - 1
+PROJECT_DIR = environ.Path(__file__) - 1  
+#__file__ means tells the path of the current file in the form of string
+#environ.Path==>converts it into actual oath object where we can perform operations 
+#-1 tells us to one directory level above 
+
 ROOT_DIR = PROJECT_DIR - 1
+#PROJECT_DIR points inside the scancodeio folder.
+#ROOT_DIR points to the parent folder, scancode.io.
+#- First - 1: Go up from settings.py to scancodeio/.
+#- Second - 1: Go up from scancodeio/ to scancode.io/.
+
 
 # True if running tests through `./manage test`
-IS_TESTS = "test" in sys.argv
+IS_TESTS = "test" in sys.argv #find if test string is available in arguement file and returns true or false
 
 # Environment
 
 ENV_FILE = "/etc/scancodeio/.env"
 if not Path(ENV_FILE).exists():
-    ENV_FILE = ROOT_DIR(".env")
+    ENV_FILE = ROOT_DIR(".env") #Django uses a .env file located in the repository's root directory instead.
 
 # Do not use local .env environment when running the tests.
 if IS_TESTS:
-    ENV_FILE = None
+    ENV_FILE=# This prevents the settings file from loading the .env file which has config values during tests.  
 
-env = environ.Env()
-environ.Env.read_env(ENV_FILE)
+env = environ.Env()#creates environment confug object
+#environ.env==>creates a tool to access the values from the .env files 
+environ.Env.read_env(ENV_FILE) #reads the value from the selected .env files
+
 
 # Security
 
-SECRET_KEY = env.str("SECRET_KEY", default="")
+SECRET_KEY = env.str("SECRET_KEY", default="")#used for cryptographic signing of things such as session data
+#return empty string string if the env varibale is not provided 
+#retrieve the secretkey as string 
+
 
 ALLOWED_HOSTS = env.list(
     "ALLOWED_HOSTS",
     default=[".localhost", "127.0.0.1", "[::1]", "host.docker.internal", "172.17.0.1"],
 )
+#tells which hostnames or IP address are allowed to serve teh application 
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+#tells which external origins django trusts 
+#CROSS SITE REQUEST FORGERY 
+#CSRF stands for Cross-Site Request Forgery.
+
+#Imagine:
+#1. You log into a website.
+#2. Your browser stores your login session.
+#3. You visit a malicious website.
+#4. That website tries to make your browser submit an unwanted request to the website where you're logged in.
+#CSRF protection helps prevent these unauthorised requests.
+#That's why Django has settings such as CSRF_TRUSTED_ORIGINS.
+
+
+
 
 # SECURITY WARNING: don't run with debug turned on in production
 DEBUG = env.bool("SCANCODEIO_DEBUG", default=False)
