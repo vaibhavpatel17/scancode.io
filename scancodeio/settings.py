@@ -113,10 +113,10 @@ SCANCODEIO_LOG_LEVEL = env.str("SCANCODEIO_LOG_LEVEL", "INFO")
 
 # Application definition
 
-INSTALLED_APPS = [
+INSTALLED_APPS = [ #tells DJANGO which which applicatiosn are a part of this project and this is python list 
     # Local apps
     # Must come before Third-party apps for proper templates override
-    "scanpipe",
+    "scanpipe", #this is scancodes won application used for scanning pipeline functionality 
     # Django built-in
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -125,16 +125,21 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.admin",
     "django.contrib.humanize",
+
+
     # Third-party apps
+    #the below are one which are developed outside django but are added as dependencies
     "crispy_forms",
     "crispy_bootstrap3",  # required for the djangorestframework browsable API
     "django_filters",
-    "rest_framework",
+    "rest_framework", #helps building rest API's
     "django_rq",
     "django_probes",
     "django_htmx",
 ]
 
+#MIIDLEWARE is a component that processes HTTP requests and responses as they pass through DJANGO
+#Think of middleware as a security checkpoint at an airport so that it can perform checks before the request reaches the view.
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -148,8 +153,14 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "scancodeio.urls"
+#Django needs to know where to look to find the URL patterns that handle these requests.
+#ROOT_URLCONF tells Django:Use the urls.py file inside the scancodeio package to find the application's URL routes
 
-WSGI_APPLICATION = "scancodeio.wsgi.application"
+WSGI_APPLICATION = "scancodeio.wsgi.application" #WSGI==>web server gateway interface
+#it is standard interface for the browser to communicate with the web application 
+#it only provdies the entry point but doesnt decide which page we should see 
+#ascancode.io is the package, wsgi is the python module and application the an object or the variable in he file wsgi.py
+#in python not only the functions are callable bit some objects can also be called 
 
 SECURE_PROXY_SSL_HEADER = env.tuple(
     "SECURE_PROXY_SSL_HEADER", default=("HTTP_X_FORWARDED_PROTO", "https")
@@ -176,7 +187,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 FILTERS_EMPTY_CHOICE_LABEL = env.str("FILTERS_EMPTY_CHOICE_LABEL", default="All")
 
 # Templates
-
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -207,9 +217,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
         "OPTIONS": {
+    },
             "min_length": env.int("SCANCODEIO_PASSWORD_MIN_LENGTH", default=12),
         },
-    },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
