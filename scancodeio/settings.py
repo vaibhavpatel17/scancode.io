@@ -167,7 +167,7 @@ SECURE_PROXY_SSL_HEADER = env.tuple(
 )
 
 # Database
-
+#this tells django how to connect to its database
 DATABASES = {
     "default": {
         "ENGINE": env.str("SCANCODEIO_DB_ENGINE", "django.db.backends.postgresql"),
@@ -179,8 +179,10 @@ DATABASES = {
         "ATOMIC_REQUESTS": True,
     }
 }
-
+#engine==>which database system to use(postgreSQL)
+#host==>where is database server located at , name==>database name...
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+#AutoField creates an automatically incrementing integer primary key by default for models that don't explicitly define one.
 
 # Forms and filters
 
@@ -191,9 +193,10 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "APP_DIRS": True,
+        #Django can discover HTML files inside scanpipe/templates/ when APP_DIRS=True.
         "OPTIONS": {
             "debug": DEBUG,
-            "context_processors": [
+            "context_processors": [  #it makes certain nformation available to the templates automattically 
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.request",
@@ -205,10 +208,11 @@ TEMPLATES = [
 # Login
 
 LOGIN_REDIRECT_URL = "project_list"
+#once the user logs in, he will be directed to the pojects page by default 
 
 # Passwords
 
-AUTH_PASSWORD_VALIDATORS = [
+AUTH_PASSWORD_VALIDATORS = [ #rules for setting the password, AUTH_PASSWORD_VALIDATORS tells Django which password validation rules to apply.
     {
         "NAME": (
             "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
@@ -217,8 +221,8 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
         "OPTIONS": {
-    },
             "min_length": env.int("SCANCODEIO_PASSWORD_MIN_LENGTH", default=12),
+    },
         },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -230,20 +234,23 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Testing
 
-if IS_TESTS:
+if IS_TESTS: #Only execute the following code when Django is running in test mode.
     from django.core.management.utils import get_random_secret_key
 
-    SECRET_KEY = get_random_secret_key()
+    SECRET_KEY = get_random_secret_key()  #This generates a random secret key for the test environment. 
     SCANPIPE = {
         # Do not pollute the workspace while running the tests.
-        "WORKSPACE_LOCATION": tempfile.mkdtemp(),
+        "WORKSPACE_LOCATION": tempfile.mkdtemp(), #creates a temporary directory.
         "SCAN_FILE_TIMEOUT": 120,
         "POLICIES_FILE": None,
     }
-    SCANCODEIO_REQUIRE_AUTHENTICATION = True
+    SCANCODEIO_REQUIRE_AUTHENTICATION = True #t controls whether ScanCode.io requires authentication, Here, it is explicitly set to True during tests.
     # The default password hasher is rather slow by design.
     # Using a faster hashing algorithm in the testing context to speed up the run.
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+#This tells Django to use the MD5 password hasher in this testing configuration.
+#MD5 is much faster than Django's normal secure password-hashing algorithms, so tests can execute faster.
+
 
 # Debug toolbar
 
@@ -254,17 +261,18 @@ if DEBUG and DEBUG_TOOLBAR and not IS_TESTS:
     DEBUG_TOOLBAR_CONFIG = {"SHOW_TOOLBAR_CALLBACK": lambda request: True}
 
 # Logging
-
-LOGGING = {
+#logging means recording messages about happnes inside an application and it is a python dictionary
+LOGGING = { 
     "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
+    "disable_existing_loggers": False, #this tells pythons logging congig, not to disable the existing users 
+    "formatters": { #formatter controls how the log message looks when it is being displayed 
         "simple": {
             "format": "{levelname} {message}",
             "style": "{",
         },
     },
-    "handlers": {
+    "handlers": {  #handler controls where the log message goes 
+    #there are two types of handlers 1.null==>discards the message 2.console sends the log message to the console using streamHandler 
         "null": {
             "class": "logging.NullHandler",
         },
@@ -273,9 +281,12 @@ LOGGING = {
             "formatter": "simple",
         },
     },
-    "loggers": {
+    "loggers": { #generates the log messages 
         "scanpipe": {
-            "handlers": ["null"] if IS_TESTS else ["console"],
+            "handlers": ["null"] if IS_TESTS else ["console"], #this is pythons ternary operator 
+            #- If IS_TESTS is True, use the null handler, becuase ScanCode.io suppresses these
+            # logger messages so the test output isn't flooded with application logs.
+            #- Otherwise, use the console handler
             "level": SCANCODEIO_LOG_LEVEL,
             "propagate": False,
         },
@@ -284,6 +295,7 @@ LOGGING = {
             "propagate": False,
         },
         # Set SCANCODEIO_LOG_LEVEL=DEBUG to display all SQL queries in the console.
+        This logger handles messages from Django's database backend.
         "django.db.backends": {
             "level": SCANCODEIO_LOG_LEVEL,
         },
@@ -308,8 +320,9 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 
-STATIC_URL = "/static/"
+STATIC_URL = "/static/" #defines URL prefix used to reference static files 
 
+#Specifies the destination directory where Django collects static files when you run:
 STATIC_ROOT = env.str("STATIC_ROOT", default="/var/scancodeio/static/")
 
 STATICFILES_DIRS = [
@@ -317,17 +330,28 @@ STATICFILES_DIRS = [
 ]
 
 # Third-party apps
-
+#CRISPY FORMS ==>contorls the layout and styling of django forms 
 CRISPY_TEMPLATE_PACK = "bootstrap3"
 
 # Job Queue
+#it is part of backend, RQ is teh python library that manages the jobs in the queues, Redis is where teh queue data is stored 
+#With Redis and RQ
+#1. User A uploads a project.
+#2. Django submits a scanning job to Redis through RQ.
+#3. Django can respond that the scan has been submitted.
+#4. An RQ worker performs the scan separately.
+#5. User B can submit another project while User A's scan is running.
 
-RQ_QUEUES = {
-    "default": {
+
+RQ_QUEUES = {  #it follows FIFO order
         "HOST": env.str("SCANCODEIO_RQ_REDIS_HOST", default="localhost"),
         "PORT": env.str("SCANCODEIO_RQ_REDIS_PORT", default="6379"),
         "DB": env.int("SCANCODEIO_RQ_REDIS_DB", default=0),
+    "default": {
         "USERNAME": env.str("SCANCODEIO_RQ_REDIS_USERNAME", default=None),
+
+
+
         "PASSWORD": env.str("SCANCODEIO_RQ_REDIS_PASSWORD", default=""),
         "DEFAULT_TIMEOUT": env.int("SCANCODEIO_RQ_REDIS_DEFAULT_TIMEOUT", default=360),
         # Enable SSL for Redis connections when deploying ScanCode.io in environments
@@ -338,23 +362,30 @@ RQ_QUEUES = {
 }
 
 # Runtime async mode is accessed via scanpipe_settings.ASYNC
-if not env.bool("SCANCODEIO_ASYNC", default=False):
-    for queue_config in RQ_QUEUES.values():
+if not env.bool("SCANCODEIO_ASYNC", default=False): #if the condition is false run the following code 
+    for queue_config in RQ_QUEUES.values():  #since PYTHON is a DYNAMICALLY TYPED LANGUAGE we dont need to mention the data type 
+        #in python .values() means returns all the values stored inside the dictionary 
         queue_config["ASYNC"] = False
 
-# ClamAV virus scan
-CLAMD_USE_TCP = env.bool("CLAMD_USE_TCP", default=True)
+# ClamAV virus scan CLAMAV is an antivirus engine ,ClamAV can inspect files for known malware signatures
+CLAMD_USE_TCP = env.bool("CLAMD_USE_TCP", default=True) #uses TCP to communicate with clamAV 
 CLAMD_TCP_ADDR = env.str("CLAMD_TCP_ADDR", default="clamav")
 
 # REST API
 
 API_TOKEN_MODEL = "scanpipe.APIToken"  # noqa: S105
+#Imagine an external Python application wants to access ScanCode.io.
+#This tells the application which Django model represents API tokens.
+#Instead of logging in through a browser every time, it can authenticate using an API token.
+#An API token is a credential used to identify and authenticate an API client.
+#scanpipe is DJANGO application  and APItoken is model inside that application 
 
-REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ("aboutcode.api_auth.APITokenAuthentication",),
+
+REST_FRAMEWORK = {  #this is a python dictionary for setting of the DRF
+    "DEFAULT_AUTHENTICATION_CLASSES": ("aboutcode.api_auth.APITokenAuthentication",), #responsible for checking API tokens 
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
-    "DEFAULT_RENDERER_CLASSES": (
-        "rest_framework.renderers.JSONRenderer",
+    "DEFAULT_RENDERER_CLASSES": ( # A render determines the format in which the API response data is presented 
+        "rest_framework.renderers.JSONRenderer", #The external application will commonly consume JSON.
         "rest_framework.renderers.BrowsableAPIRenderer",
         "rest_framework.renderers.AdminRenderer",
     ),
@@ -362,18 +393,18 @@ REST_FRAMEWORK = {
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
     ),
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": env.int("SCANCODEIO_REST_API_PAGE_SIZE", default=50),
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination", #helps to convert larger projects into smaller projects 
+    "PAGE_SIZE": env.int("SCANCODEIO_REST_API_PAGE_SIZE", default=50),  #how many recoreds are there in a page
     "UPLOADED_FILES_USE_URL": False,
 }
 
-if not SCANCODEIO_REQUIRE_AUTHENTICATION:
+if not SCANCODEIO_REQUIRE_AUTHENTICATION: #if authentication is not required 
     REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"] = (
-        "rest_framework.permissions.AllowAny",
+        "rest_framework.permissions.AllowAny", #the requester doesnt need to be verified 
+# VulnerableCode integration
     )
 
-# VulnerableCode integration
-
+#INTEGRATIONS, relying on the external sources to instead f mplementing everything on its own 
 VULNERABLECODE_URL = env.str("VULNERABLECODE_URL", default="").rstrip("/")
 VULNERABLECODE_USER = env.str("VULNERABLECODE_USER", default="")
 VULNERABLECODE_PASSWORD = env.str("VULNERABLECODE_PASSWORD", default="")
@@ -382,7 +413,8 @@ VULNERABLECODE_USER_AGENT = env.str(
     "VULNERABLECODE_USER_AGENT", default="VCIO_API_AGENT"
 )
 
-# PurlDB integration
+# PurlDB integration 
+#PURL is the standard way for indentifying a software package 
 
 PURLDB_URL = env.str("PURLDB_URL", default="").rstrip("/")
 PURLDB_USER = env.str("PURLDB_USER", default="")
